@@ -1,0 +1,106 @@
+import requests
+from abc import ABC, abstractmethod
+import random
+
+class BasePhoneAPI(ABC):
+    def __init__(self, api_key, base_url, service_id, carriers):
+        self.api_key = api_key
+        self.base_url = base_url
+        self.service_id = service_id
+        self.carriers = carriers
+    @abstractmethod
+    def check_balance(self):
+        pass
+    @abstractmethod
+    def get_phone(self, service_id,carriers):
+        pass
+
+    @abstractmethod
+    def get_code(self, order_id):
+        pass
+
+    @abstractmethod
+    def release_number(self, order_id):
+        pass
+
+
+class ViOTP(BasePhoneAPI):
+    def check_balance(self):
+        url = f"{self.base_url}/balance?token={self.api_key}"
+        r = requests.get(url).json()
+        if r.get("status") == 200:
+            return r["data"]["balance"]
+        return None
+    def get_phone(self, service_id,carriers):
+        url = f"{self.base_url}/order/create?token={self.api_key}&serviceId={service_id}"
+        r = requests.get(url).json()
+        if r.get("status") == 200:
+            return r["data"]["phone_number"], r["data"]["order_id"]
+        return None, None
+
+    def get_code(self, order_id):
+        url = f"{self.base_url}/order/check?token={self.api_key}&orderId={order_id}"
+        r = requests.get(url).json()
+        if r.get("status") == 200 and "otp" in r["data"]:
+            return r["data"]["otp"]
+        return None
+
+    def release_number(self, order_id):
+        url = f"{self.base_url}/order/cancel?token={self.api_key}&orderId={order_id}"
+        requests.get(url)
+
+
+class Otp365(BasePhoneAPI):
+    def check_balance(self):
+        url = f"{self.base_url}/getbalance?apiKey={self.api_key}"
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+
+        if r.get("status") == 1:
+            return r.get("balance")
+        return None
+    def get_phone(self, service_id,carriers):
+        if carriers == "random":
+            url = f"{self.base_url}/orderv2?apiKey={self.api_key}&serviceId={service_id}&sendSms=true"
+        else:
+            networkId = random.choice(carriers)
+            url = f"{self.base_url}/orderv2?apiKey={self.api_key}&serviceId={service_id}&sendSms=true&networkId={networkId}"
+        print(url)
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("status") == 1:
+            return r.get("phone"), r.get("id")
+        return None
+
+    def get_code(self, order_id):
+       
+        url = f"{self.base_url}/ordercheck?apiKey={self.api_key}&id={order_id}"
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("status") == 1:
+           
+            return r.get("code")
+        return None
+
+    def release_number(self, order_id):
+        url = f"{self.base_url}/cancel?apiKey={self.api_key}&id={order_id}"
+        requests.get(url)
+# api = Otp365(api_key="f3bec5c1b465e785b916b53005636726", base_url="https://365otp.com/apiv1", service_id=370, carriers=[2])
+# phone , order_id = api.get_phone(api.service_id, api.carriers)
+# print(phone, order_id)
+# code = api.get_code(order_id)
+# print(code)
+
