@@ -19,35 +19,53 @@ class BasePhoneAPI(ABC):
     def get_code(self, order_id):
         pass
 
-    @abstractmethod
-    def release_number(self, order_id):
-        pass
 
-
-class ViOTP(BasePhoneAPI):
+class Chaycodeso3(BasePhoneAPI):
     def check_balance(self):
-        url = f"{self.base_url}/balance?token={self.api_key}"
-        r = requests.get(url).json()
-        if r.get("status") == 200:
-            return r["data"]["balance"]
+
+        url = f"{self.base_url}?act=account&apik={self.api_key}"
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("ResponseCode") == 0:
+            balance = r["Result"]["Balance"]
+            return f"{balance} VNĐ"
         return None
     def get_phone(self, service_id,carriers):
-        url = f"{self.base_url}/order/create?token={self.api_key}&serviceId={service_id}"
-        r = requests.get(url).json()
-        if r.get("status") == 200:
-            return r["data"]["phone_number"], r["data"]["order_id"]
-        return None, None
-
-    def get_code(self, order_id):
-        url = f"{self.base_url}/order/check?token={self.api_key}&orderId={order_id}"
-        r = requests.get(url).json()
-        if r.get("status") == 200 and "otp" in r["data"]:
-            return r["data"]["otp"]
+        if carriers == "random":
+            url = f"{self.base_url}?act=number&apik={self.api_key}&appId={service_id}"
+        else:
+            networkId = random.choice(carriers)
+            url = f"{self.base_url}?act=number&apik={self.api_key}&appId={service_id}&carrier={networkId}"
+        print(url)    
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("ResponseCode") == 0:
+            return r["Result"]["Number"], r["Result"]["Id"]
         return None
 
-    def release_number(self, order_id):
-        url = f"{self.base_url}/order/cancel?token={self.api_key}&orderId={order_id}"
-        requests.get(url)
+    def get_code(self, order_id):
+       
+        url = f"{self.base_url}?act=code&apik={self.api_key}&id={order_id}"
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("ResponseCode") == 0:
+           
+            return r["Result"]["Code"]
+        return None
 
 
 class Otp365(BasePhoneAPI):
@@ -61,7 +79,9 @@ class Otp365(BasePhoneAPI):
             return None
 
         if r.get("status") == 1:
-            return r.get("balance")
+            balance = r.get("balance")
+            return f"{balance} $"
+
         return None
     def get_phone(self, service_id,carriers):
         if carriers == "random":
@@ -95,10 +115,57 @@ class Otp365(BasePhoneAPI):
             return r.get("code")
         return None
 
-    def release_number(self, order_id):
-        url = f"{self.base_url}/cancel?apiKey={self.api_key}&id={order_id}"
-        requests.get(url)
-# api = Otp365(api_key="f3bec5c1b465e785b916b53005636726", base_url="https://365otp.com/apiv1", service_id=370, carriers=[2])
+class Viotp(BasePhoneAPI):
+    def check_balance(self):
+        url = f"{self.base_url}/users/balance?token={self.api_key}"
+        resp = requests.get(url)
+        
+        try:
+            r = resp.json()
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+       
+        if r.get("status_code") == 200:
+            balance = r["data"]["balance"]
+            return f"{balance} VND"
+
+        return None
+    def get_phone(self, service_id,carriers):
+        if carriers == "random":
+            url = f"{self.base_url}/request/getv2?token={self.api_key}&serviceId={service_id}"
+        else:
+            networkId = random.choice(carriers)
+            url = f"{self.base_url}/request/getv2?token={self.api_key}&serviceId={service_id}&network={networkId}"
+     
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("status_code") == 200:
+            return r["data"]["re_phone_number"], r["data"]["request_id"]
+        return None
+
+    def get_code(self, order_id):
+        url = f"{self.base_url}/session/getv2?requestId={order_id}&token={self.api_key}"
+        resp = requests.get(url)
+        try:
+            r = resp.json()
+
+        except Exception as e:
+            print("Không parse được JSON:", e)
+            return None
+        if r.get("status_code") == 200:
+            print(r)
+            return r["data"]["Code"]
+        return None
+
+
+# api = Viotp(api_key="54632b2203584a128a693a9e93d3dd07", base_url="https://api.viotp.com", service_id=957, carriers=["VINAPHONE"])
+# # bl=api.check_balance()
+# # print(bl)
 # phone , order_id = api.get_phone(api.service_id, api.carriers)
 # print(phone, order_id)
 # code = api.get_code(order_id)

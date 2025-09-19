@@ -103,9 +103,19 @@ class PhoneSettingsPanel(QWidget):
                 )
                 balance = api.check_balance()  
                 print(f"Balance: {balance}")
-            elif site["name"] == "OTPVI":
-                from core.phone_api import ViOTP
-                api = ViOTP(
+            elif site["name"] == "CHAYCODESO3":
+                from core.phone_api import Chaycodeso3
+                api = Chaycodeso3(
+                    api_key=token, 
+                    base_url=site["base_url"], 
+                    service_id=site["service_id"], 
+                    carriers=[carrier["id"]]
+                )
+                balance = api.check_balance()
+                print(f"Balance: {balance}")
+            elif site["name"] == "VIOTP":
+                from core.phone_api import Viotp
+                api = Viotp(
                     api_key=token, 
                     base_url=site["base_url"], 
                     service_id=site["service_id"], 

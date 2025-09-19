@@ -14,7 +14,7 @@ from .table_section import TableSection
 import os,sys
 from pathlib import Path
 from core.gpm_manager import GPMManager
-from core.phone_api import Otp365, ViOTP
+from core.phone_api import Otp365, Chaycodeso3,Viotp
 
 from PyQt6.QtGui import QIcon
 from pathlib import Path
@@ -180,13 +180,20 @@ class TikTokMainWindow(QMainWindow):
                 service_id=site["service_id"],
                 carriers=carriers
             )
-        elif site["name"] == "OTPVI":
-            api = ViOTP(
+        elif site["name"] == "CHAYCODESO3":
+            api = Chaycodeso3(
                 api_key=token,
                 base_url=site["base_url"],
                 service_id=site["service_id"],
                 carriers=carriers
             )
+        elif site["name"] == "VIOTP":
+            api = Viotp(
+                api_key=token,
+                base_url=site["base_url"],
+                service_id=site["service_id"],
+                carriers=carriers
+            )    
         else:
             print(f"❌ Không hỗ trợ site {site['name']}")
             return
@@ -331,7 +338,34 @@ class TikTokMainWindow(QMainWindow):
                                 button.click(timeout=8000)
                                 print("🔄 Đã bấm gửi lại code")
                                 self.show_status(page, "🔄 Đã bấm gửi lại code")
-                                time.sleep(5)  # đợi API trả code
+                                time.sleep(5)
+                                captcha_timeout = 30  # Giảm từ 50s xuống 30s
+                                elapsed = 0
+                                captcha_found = True
+                                
+                                try:
+                                    # Kiểm tra nhanh hơn bằng cách sử dụng wait_for_selector với timeout ngắn
+                                    page.wait_for_selector(".TUXModal.captcha-verify-container", timeout=5000)
+                                except:
+                                    captcha_found = False
+                                if captcha_found:
+                                    self.show_status(page, "⚠️ Đang xử lý captcha...")
+                                    while elapsed < captcha_timeout and self.running:
+                                        if page.locator(".TUXModal.captcha-verify-container").count() == 0:
+                                            print("✅ Captcha đã biến mất")
+                                            self.show_status(page, "✅ Captcha OK")
+                                            break
+                                        time.sleep(2)
+                                        elapsed += 2
+                                        self.show_status(page, f"⚠️ Captcha ({elapsed}s)")
+                                    else:
+                                        print("❌ Captcha timeout")
+                                        self.show_status(page, "❌ Captcha timeout")
+                                        self.gpm.close_profile(profile_id)
+                                        with self.lock:
+                                            self.fail_runs += 1
+                                            self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
+                                        continue  
                                 code = api.get_code(order_id)
                                 if code:
                                     input_field = page.query_selector("input.tiktok-11to27l-InputContainer")

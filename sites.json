@@ -5,16 +5,25 @@
       "base_url": "https://365otp.com/apiv1",
       "service_id": 370,
       "carriers": [
-        { "id": [2], "name": "Viettel,MobiFone,VinaPhone" }
+        { "id": [1,2,3], "name": "Viettel,MobiFone,VinaPhone" }
        
       ]
     },
     {
-      "name": "OTPVI",
-      "base_url": "https://otpvi.com/api",
-      "service_id": 300,
+      "name": "CHAYCODESO3",
+      "base_url": "https://chaycodeso3.com/api",
+      "service_id": 1032,
       "carriers": [
-         { "id": [9,7], "name": "Viettel,MobiFone" }
+        { "id": ["Viettel","Mobi","Vina"], "name": "Viettel,MobiFone,VinaPhone" }
+       
+      ]
+    },
+    {
+      "name": "VIOTP",
+      "base_url": "https://api.viotp.com",
+      "service_id": 957,
+      "carriers": [
+         { "id": ["VIETTEL","VINAPHONE","MOBIFONE"], "name": "Viettel,,VinaPhone,MobiFone" }
       ]
     }
   ]
