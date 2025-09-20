@@ -206,15 +206,20 @@ class TikTokMainWindow(QMainWindow):
                     self.total_runs += 1
                     self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
 
-                # Mở profile
+              
                 page = self.gpm.open_profile(profile_id)
                 if not page:
                     print(f"❌ Không mở được profile {profile_id}")
-                    time.sleep(3)  # Giảm thời gian chờ
+                    time.sleep(3)  
                     continue
 
                 page.context.clear_cookies()
-
+                page.evaluate("""
+                    () => {
+                        localStorage.clear();
+                        sessionStorage.clear();
+                    }
+                """)
                 self.show_status(page, "Đang mở TikTok...")
                 try:
                     page.goto("https://www.tiktok.com/login/phone/forget-password", 
