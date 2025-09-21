@@ -35,7 +35,7 @@ class SettingsPanel(QWidget):
         pass_layout = QHBoxLayout()
         self.password_field = QLineEdit()
         self.password_field.setEchoMode(QLineEdit.EchoMode.Password)
-        self.password_field.setText("Hieu20051eee@")
+        self.password_field.setText("Hieu2005@")
 
         # 👁 nút show/hide password
         self.toggle_btn = QPushButton("👁")

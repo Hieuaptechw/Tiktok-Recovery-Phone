@@ -93,6 +93,7 @@ class Otp365(BasePhoneAPI):
         resp = requests.get(url)
         try:
             r = resp.json()
+           
         except Exception as e:
             print("Không parse được JSON:", e)
             return None
@@ -106,13 +107,15 @@ class Otp365(BasePhoneAPI):
         resp = requests.get(url)
         try:
             r = resp.json()
-
+            print(r)
         except Exception as e:
             print("Không parse được JSON:", e)
             return None
         if r.get("status") == 1:
-           
-            return r.get("code")
+            code = r["data"]["code"]
+            if len(code) in (7, 8):
+                code = code[:6]
+            return code
         return None
 
 class Viotp(BasePhoneAPI):
@@ -163,11 +166,11 @@ class Viotp(BasePhoneAPI):
         return None
 
 
-# api = Viotp(api_key="54632b2203584a128a693a9e93d3dd07", base_url="https://api.viotp.com", service_id=957, carriers=["VINAPHONE"])
-# # bl=api.check_balance()
-# # print(bl)
-# phone , order_id = api.get_phone(api.service_id, api.carriers)
-# print(phone, order_id)
-# code = api.get_code(order_id)
+# api = Otp365(api_key="f3bec5c1b465e785b916b53005636726", base_url="https://365otp.com/apiv1", service_id=957, carriers=["VINAPHONE"])
+# # # bl=api.check_balance()
+# # # print(bl)
+# # phone , order_id = api.get_phone(api.service_id, api.carriers)
+# # print(phone, order_id)
+# code = api.get_code("38671502")
 # print(code)
 

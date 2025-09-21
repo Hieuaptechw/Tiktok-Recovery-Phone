@@ -16,8 +16,14 @@ from pathlib import Path
 from core.gpm_manager import GPMManager
 from core.phone_api import Otp365, Chaycodeso3,Viotp
 
+
 from PyQt6.QtGui import QIcon
 from pathlib import Path
+def resource_path(relative_path):
+        """Lấy path đúng khi chạy py hoặc exe"""
+        if hasattr(sys, "_MEIPASS"):
+            return Path(sys._MEIPASS) / relative_path
+        return Path(__file__).resolve().parent / relative_path
 class TikTokMainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -112,10 +118,12 @@ class TikTokMainWindow(QMainWindow):
 
     def apply_styles(self):
         try:
-            with open("ui/styles/main.qss", "r") as f:
+            qss_path = resource_path("ui/styles/main.qss")
+            with open(qss_path, "r", encoding="utf-8") as f:
                 self.setStyleSheet(f.read())
         except FileNotFoundError:
             print("⚠️ Không tìm thấy file main.qss")
+
     def get_run_folder(self):
         if getattr(sys, 'frozen', False):
             base_folder = Path(sys.executable).parent
@@ -370,8 +378,10 @@ class TikTokMainWindow(QMainWindow):
                                         with self.lock:
                                             self.fail_runs += 1
                                             self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
-                                        continue  
+                                        continue 
+                                time.sleep(5)     
                                 code = api.get_code(order_id)
+
                                 if code:
                                     input_field = page.query_selector("input.tiktok-11to27l-InputContainer")
                                     if input_field:
@@ -432,7 +442,7 @@ class TikTokMainWindow(QMainWindow):
                         pass
                     profile_button = page.locator('button[aria-label="Profile"]')
                     profile_button.wait_for(state="visible", timeout=15000)
-                    profile_button.click()
+                    profile_button.click(force=True)
                     page.wait_for_selector('h1[data-e2e="user-title"]', state="visible", timeout=10000)
                     user_uid = page.locator('h1[data-e2e="user-title"]').inner_text()
         
@@ -444,10 +454,11 @@ class TikTokMainWindow(QMainWindow):
                     followers_count = page.locator('strong[data-e2e="followers-count"]').inner_text()
                     page.wait_for_selector('strong[data-e2e="likes-count"]', state="visible", timeout=10000)
                     likes_count = page.locator('strong[data-e2e="likes-count"]').inner_text()
-                    page.wait_for_selector('span[data-e2e="wallet-coins-balance"]', state="visible", timeout=10000)
+                   
 
-                    page.goto("https://www.tiktok.com/coin?enter_from=web_main_nav_secondary&lang=vi-VN", 
+                    page.goto("https://www.tiktok.com/coin?enter_from=web_main_nav_secondar", 
                                                 timeout=30000, wait_until="domcontentloaded")
+                    page.wait_for_selector('span[data-e2e="wallet-coins-balance"]', state="visible", timeout=10000) 
                     coin_balance = page.locator('span[data-e2e="wallet-coins-balance"]').inner_text()
 
                     coin_balance = int(coin_balance)

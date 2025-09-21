@@ -5,7 +5,7 @@
       "base_url": "https://365otp.com/apiv1",
       "service_id": 370,
       "carriers": [
-        { "id": [1,2,3], "name": "Viettel,MobiFone,VinaPhone" }
+        { "id": [3], "name": "Viettel,MobiFone,VinaPhone" }
        
       ]
     },
