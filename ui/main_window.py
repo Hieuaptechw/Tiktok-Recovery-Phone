@@ -394,6 +394,11 @@ class TikTokMainWindow(QMainWindow):
                                 else:
                                     print("⚠️ Vẫn chưa nhận được code sau resend")
                                     self.show_status(page, "⚠️ Chưa nhận được code sau resend")
+                                    self.gpm.close_profile(profile_id)
+                                    with self.lock:
+                                        self.fail_runs += 1
+                                        self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
+                                    continue
                                 break  
                         except Exception as e:
                             print(f"⚠️ Lỗi khi kiểm tra hoặc click nút resend: {e}")
@@ -440,36 +445,59 @@ class TikTokMainWindow(QMainWindow):
                                 continue
                     except:
                         pass
-                    profile_button = page.locator('button[aria-label="Profile"]')
-                    profile_button.wait_for(state="visible", timeout=15000)
-                    profile_button.click(force=True)
-                    page.wait_for_selector('h1[data-e2e="user-title"]', state="visible", timeout=10000)
-                    user_uid = page.locator('h1[data-e2e="user-title"]').inner_text()
-        
-                    page.wait_for_selector('h2[data-e2e="user-subtitle"]', state="visible", timeout=10000)
-                    user_name = page.locator('h2[data-e2e="user-subtitle"]').inner_text()
-                    page.wait_for_selector('strong[data-e2e="following-count"]', state="visible", timeout=10000)
-                    following_count = page.locator('strong[data-e2e="following-count"]').inner_text()
-                    page.wait_for_selector('strong[data-e2e="followers-count"]', state="visible", timeout=10000)
-                    followers_count = page.locator('strong[data-e2e="followers-count"]').inner_text()
-                    page.wait_for_selector('strong[data-e2e="likes-count"]', state="visible", timeout=10000)
-                    likes_count = page.locator('strong[data-e2e="likes-count"]').inner_text()
-                   
+                    try:
+                        profile_button = page.locator('button[aria-label="Profile"]')
+                        profile_button.wait_for(state="visible", timeout=15000)
+                        profile_button.click(force=True)
+                    except Exception as e:
+                        print("Không click được profile:", e)
 
-                    page.goto("https://www.tiktok.com/coin?enter_from=web_main_nav_secondar", 
-                                                timeout=30000, wait_until="domcontentloaded")
-                    page.wait_for_selector('span[data-e2e="wallet-coins-balance"]', state="visible", timeout=10000) 
-                    coin_balance = page.locator('span[data-e2e="wallet-coins-balance"]').inner_text()
+                    try:
+                        page.wait_for_selector('h1[data-e2e="user-title"]', state="visible", timeout=10000)
+                        user_uid = page.locator('h1[data-e2e="user-title"]').inner_text()
+                    except Exception as e:
+                        user_uid = ""
+                        print("Không lấy được user_uid:", e)
 
-                    coin_balance = int(coin_balance)
-                  
-                    ip = page.evaluate("""
-                        async () => {
-                            const res = await fetch('https://api.ipify.org?format=json');
-                            const data = await res.json();
-                            return data.ip;
-                        }
-                    """)
+                    try:
+                        page.wait_for_selector('h2[data-e2e="user-subtitle"]', state="visible", timeout=10000)
+                        user_name = page.locator('h2[data-e2e="user-subtitle"]').inner_text()
+                    except Exception as e:
+                        user_name = ""
+                        print("Không lấy được user_name:", e)
+
+                    try:
+                        page.wait_for_selector('strong[data-e2e="following-count"]', state="visible", timeout=10000)
+                        following_count = page.locator('strong[data-e2e="following-count"]').inner_text()
+                    except Exception as e:
+                        following_count = "0"
+                        print("Không lấy được following_count:", e)
+
+                    try:
+                        page.wait_for_selector('strong[data-e2e="followers-count"]', state="visible", timeout=10000)
+                        followers_count = page.locator('strong[data-e2e="followers-count"]').inner_text()
+                    except Exception as e:
+                        followers_count = "0"
+                        print("Không lấy được followers_count:", e)
+
+                    try:
+                        page.wait_for_selector('strong[data-e2e="likes-count"]', state="visible", timeout=10000)
+                        likes_count = page.locator('strong[data-e2e="likes-count"]').inner_text()
+                    except Exception as e:
+                        likes_count = "0"
+                        print("Không lấy được likes_count:", e)
+
+                    try:
+                        page.goto("https://www.tiktok.com/coin?enter_from=web_main_nav_secondar",
+                                timeout=30000, wait_until="domcontentloaded")
+                        page.wait_for_selector('span[data-e2e="wallet-coins-balance"]', state="visible", timeout=10000)
+                        coin_balance = page.locator('span[data-e2e="wallet-coins-balance"]').inner_text()
+                        coin_balance = int(coin_balance)
+                    except Exception as e:
+                        coin_balance = 0
+                        print("Không lấy được coin_balance:", e)
+
+         
                     row_data = [
                         str(self.total_runs),
                         user_name,
@@ -480,14 +508,20 @@ class TikTokMainWindow(QMainWindow):
                         following_count,
                         likes_count,
                         str(coin_balance),
-                        ip
                     ]
-                    self.table_section.append_row(row_data)
-                    self.save_account_by_followers_following(row_data)
 
-                    with self.lock:
-                        self.success_runs += 1
-                        self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
+                    try:
+                        self.table_section.append_row(row_data)
+                        self.save_account_by_followers_following(row_data)
+                        with self.lock:
+                            self.success_runs += 1
+                            self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
+                    except Exception as e:
+                        print("Lỗi khi lưu kết quả:", e)
+                        with self.lock:
+                            self.fail_runs += 1
+                            self.header.update_stats(self.total_runs, self.success_runs, self.fail_runs)
+
                     
                     self.show_status(page, "✅ Thành công", 3000)
                     time.sleep(2)  

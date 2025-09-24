@@ -26,7 +26,7 @@ class TableSection(QWidget):
     def setup_table(self):
         headers = [
             "#", "Name", "UID", "Password", "Phone" ,
-            "Follower", "Following", "Like", "Xu", "IP"
+            "Follower", "Following", "Like", "Xu"
         ]
         self.table.setColumnCount(len(headers))
         self.table.setHorizontalHeaderLabels(headers)
